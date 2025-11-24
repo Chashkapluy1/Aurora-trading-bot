@@ -75,4 +75,5 @@ docker-compose.yml
 # Keep important documentation
 # README.md - keep (if exists)
 # BOT_PASSPORT.md - keep
-# .github/README.md - keep
+#.github/README.md - keep
+.flake8

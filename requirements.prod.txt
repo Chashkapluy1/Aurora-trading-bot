@@ -1,0 +1,22 @@
+# Production dependencies only (без dev-инструментов)
+# Основные библиотеки
+python-dotenv>=1.0.0
+ccxt>=4.3.0
+pandas>=2.0.0
+pandas-ta>=0.4.67b0
+numpy>=1.26.0
+python-telegram-bot>=21.0
+aiogram>=3.4.1
+pydantic>=2.7.0
+pydantic-settings>=2.3.0
+joblib>=1.4.0
+catboost>=1.2.0
+PyYAML>=6.0.0
+
+# Асинхронные операции и отказоустойчивость
+httpx>=0.27.0
+redis>=5.0.0
+tenacity>=8.4.0
+
+# Matplotlib и dev-инструменты удалены для уменьшения размера образа
+
