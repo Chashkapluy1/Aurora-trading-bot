@@ -173,12 +173,33 @@ jobs:
             echo "📁 Создание директории проекта..."
             mkdir -p "$(dirname "$PROJECT_DIR")"
             cd "$(dirname "$PROJECT_DIR")"
-            git clone https://github.com/${{ github.repository }}.git "$(basename "$PROJECT_DIR")"
+            # Используем GitHub token для клонирования (если репозиторий приватный)
+            # Или публичный доступ, если репозиторий публичный
+            GITHUB_TOKEN="${{ secrets.GITHUB_TOKEN }}"
+            if [ -n "$GITHUB_TOKEN" ]; then
+              git clone https://${GITHUB_TOKEN}@github.com/${{ github.repository }}.git "$(basename "$PROJECT_DIR")"
+            else
+              # Пробуем SSH (если настроен на сервере)
+              if git clone git@github.com:${{ github.repository }}.git "$(basename "$PROJECT_DIR")" 2>/dev/null; then
+                echo "✅ Репозиторий клонирован через SSH"
+              else
+                # Публичный доступ (если репозиторий публичный)
+                git clone https://github.com/${{ github.repository }}.git "$(basename "$PROJECT_DIR")"
+              fi
+            fi
             cd "$PROJECT_DIR"
           else
             cd "$PROJECT_DIR"
             echo "🔄 Обновление существующего репозитория..."
-            git fetch origin
+            # Обновляем через существующий remote
+            git fetch origin || {
+              echo "⚠️  git fetch не удался, пробуем обновить remote..."
+              GITHUB_TOKEN="${{ secrets.GITHUB_TOKEN }}"
+              if [ -n "$GITHUB_TOKEN" ]; then
+                git remote set-url origin https://${GITHUB_TOKEN}@github.com/${{ github.repository }}.git
+              fi
+              git fetch origin
+            }
             git reset --hard origin/main
             git clean -fd
           fi
