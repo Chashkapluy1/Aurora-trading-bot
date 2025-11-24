@@ -111,6 +111,20 @@ jobs:
           PROJECT_DIR="$HOME/projects/aurora-trading-bot"
           BACKUP_DIR="$HOME/.aurora-backups"
           
+          # Очистка старых/дублирующих директорий (если есть)
+          OLD_DIR="$HOME/projects/Aurora-trading-bot"
+          if [ -d "$OLD_DIR" ] && [ "$OLD_DIR" != "$PROJECT_DIR" ]; then
+            echo "🗑️  Найдена старая директория $OLD_DIR, удаляем..."
+            # Сохраняем .env.live из старой директории, если есть
+            if [ -f "$OLD_DIR/.env.live" ] && [ ! -f "$PROJECT_DIR/.env.live" ]; then
+              mkdir -p "$BACKUP_DIR"
+              cp "$OLD_DIR/.env.live" "$BACKUP_DIR/.env.live.from-old-dir.$(date +%Y%m%d_%H%M%S)"
+              echo "✅ .env.live из старой директории сохранён в бэкап"
+            fi
+            rm -rf "$OLD_DIR"
+            echo "✅ Старая директория удалена"
+          fi
+          
           # Создаём директорию для бэкапов
           mkdir -p "$BACKUP_DIR"
           
@@ -201,6 +215,13 @@ jobs:
           # ==========================================
           echo ""
           echo "📥 ШАГ 6: Обновление кода из GitHub..."
+          
+          # Проверяем, есть ли директория с другим регистром
+          if [ ! -d "$PROJECT_DIR" ] && [ -d "$OLD_DIR" ]; then
+            echo "📁 Найдена директория с другим регистром, переименовываем..."
+            mv "$OLD_DIR" "$PROJECT_DIR"
+            echo "✅ Директория переименована в $PROJECT_DIR"
+          fi
           
           if [ ! -d "$PROJECT_DIR" ]; then
             echo "📁 Создание директории проекта..."
