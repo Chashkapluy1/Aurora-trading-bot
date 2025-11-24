@@ -1,68 +1,99 @@
-name: Aurora Trading Bot CI/CD
+name: 🚀 Aurora Trading Bot CI/CD
 
 on: 
   push:
     branches: [ main ]
   workflow_dispatch:  # Позволяет запускать вручную
 
+env:
+  DOCKER_IMAGE: pavellagerev/aurora-trading-bot:latest
+  PROJECT_NAME: aurora-trading-bot
+
 jobs:
-  tests:
+  # ==========================================
+  # 1. ТЕСТИРОВАНИЕ И ПРОВЕРКА КОДА
+  # ==========================================
+  test:
+    name: 🧪 Tests & Code Quality
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        python-version: ["3.12"]
     
     steps:
-    - name: Check out code
-      uses: actions/checkout@v3
+    - name: 📥 Checkout code
+      uses: actions/checkout@v4
 
-    - name: Set up Python ${{ matrix.python-version }}
+    - name: 🐍 Set up Python 3.12
       uses: actions/setup-python@v4
       with:
-        python-version: ${{ matrix.python-version }}
+        python-version: '3.12'
 
-    - name: Install dependencies
+    - name: 📦 Install dependencies
       run: |
         python -m pip install --upgrade pip
         pip install -r requirements.txt
 
-    - name: Run tests
+    - name: 🔍 Lint with flake8
+      run: |
+        flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics || true
+        flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics || true
+      continue-on-error: true
+
+    - name: 🎨 Check formatting with black
+      run: |
+        black --check . || true
+      continue-on-error: true
+
+    - name: 📋 Check imports with isort
+      run: |
+        isort --check-only . || true
+      continue-on-error: true
+
+    - name: 🧪 Run tests
       run: |
         pytest -v --tb=short || true
+      continue-on-error: true
 
-  build_and_push_to_docker_hub:
-    name: Build and Push Docker images
+  # ==========================================
+  # 2. СБОРКА И ПУШ DOCKER ОБРАЗА
+  # ==========================================
+  build_and_push:
+    name: 🏗️ Build and Push Docker Image
     runs-on: ubuntu-latest
-    needs: tests
+    needs: test
     if: github.ref == 'refs/heads/main'
     
     steps:
-    - name: Check out the repo
-      uses: actions/checkout@v3
+    - name: 📥 Checkout code
+      uses: actions/checkout@v4
 
-    - name: Set up Docker Buildx
-      uses: docker/setup-buildx-action@v2
+    - name: 🐳 Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
 
-    - name: Login to Docker Hub
-      uses: docker/login-action@v2
+    - name: 🔐 Login to Docker Hub
+      uses: docker/login-action@v3
       with:
         username: ${{ secrets.DOCKER_USERNAME }}
         password: ${{ secrets.DOCKER_PASSWORD }}
 
-    - name: Push aurora-bot to DockerHub
-      uses: docker/build-push-action@v4
+    - name: 🏗️ Build and push Docker image
+      uses: docker/build-push-action@v5
       with:
         context: .
         push: true
-        tags: ${{ secrets.DOCKER_USERNAME }}/aurora-trading-bot:latest
+        tags: ${{ secrets.DOCKER_USERNAME }}/${{ env.PROJECT_NAME }}:latest
+        cache-from: type=registry,ref=${{ secrets.DOCKER_USERNAME }}/${{ env.PROJECT_NAME }}:buildcache
+        cache-to: type=registry,ref=${{ secrets.DOCKER_USERNAME }}/${{ env.PROJECT_NAME }}:buildcache,mode=max
 
+  # ==========================================
+  # 3. ДЕПЛОЙ НА СЕРВЕР
+  # ==========================================
   deploy:
+    name: 🚀 Deploy to Production Server
     runs-on: ubuntu-latest
-    needs: build_and_push_to_docker_hub
+    needs: build_and_push
     if: github.ref == 'refs/heads/main'
     
     steps:
-    - name: Deploy to Server
+    - name: 🚀 Deploy to Production Server
       uses: appleboy/ssh-action@master
       with:
         host: ${{ secrets.HOST }}
@@ -70,111 +101,227 @@ jobs:
         key: ${{ secrets.SSH_KEY }}
         passphrase: ${{ secrets.SSH_PASSPHRASE }}
         script: |
-          echo "🚀 Начало автоматического деплоя..."
+          set -e  # Остановка при ошибке
           
-          # Переход в директорию проекта
-          cd ~/projects/Aurora-trading-bot || {
-            echo "❌ Директория проекта не найдена, создаю..."
-            mkdir -p ~/projects
-            cd ~/projects
-            git clone git@github.com:Chashkapluy1/Aurora-trading-bot.git
-            cd Aurora-trading-bot
-          }
+          echo "🚀 =========================================="
+          echo "🚀 НАЧАЛО АВТОМАТИЧЕСКОГО ДЕПЛОЯ"
+          echo "🚀 =========================================="
           
-          # 1. СОХРАНЕНИЕ СЕКРЕТОВ (.env.live)
-          echo "📦 Сохранение .env.live..."
-          if [ -f .env.live ]; then
-            cp .env.live ~/.env.live.backup
-            echo "✅ .env.live сохранён в ~/.env.live.backup"
+          # Определяем директорию проекта
+          PROJECT_DIR="$HOME/projects/aurora-trading-bot"
+          BACKUP_DIR="$HOME/.aurora-backups"
+          
+          # Создаём директорию для бэкапов
+          mkdir -p "$BACKUP_DIR"
+          
+          # ==========================================
+          # 1. СОХРАНЕНИЕ .env.live
+          # ==========================================
+          echo ""
+          echo "📦 ШАГ 1: Сохранение .env.live..."
+          if [ -d "$PROJECT_DIR" ] && [ -f "$PROJECT_DIR/.env.live" ]; then
+            cp "$PROJECT_DIR/.env.live" "$BACKUP_DIR/.env.live.$(date +%Y%m%d_%H%M%S)"
+            echo "✅ .env.live сохранён в $BACKUP_DIR"
           else
-            echo "⚠️ .env.live не найден, будет создан из секретов"
+            echo "⚠️  .env.live не найден, будет создан из секретов"
           fi
           
+          # ==========================================
           # 2. ОСТАНОВКА И УДАЛЕНИЕ СТАРЫХ КОНТЕЙНЕРОВ
-          echo "🛑 Остановка старых контейнеров..."
-          docker compose -p aurora_project -f docker-compose.production.yml down 2>/dev/null || true
+          # ==========================================
+          echo ""
+          echo "🛑 ШАГ 2: Остановка и удаление старых контейнеров..."
+          if [ -d "$PROJECT_DIR" ]; then
+            cd "$PROJECT_DIR"
+            docker compose -f docker-compose.production.yml down --remove-orphans 2>/dev/null || true
+          fi
           
           # Удаление всех контейнеров проекта (на всякий случай)
           docker ps -a --filter "name=aurora" --format "{{.ID}}" | xargs -r docker rm -f 2>/dev/null || true
+          docker ps -a --filter "name=aurora-trading-bot" --format "{{.ID}}" | xargs -r docker rm -f 2>/dev/null || true
+          echo "✅ Старые контейнеры удалены"
           
-          # 3. УДАЛЕНИЕ СТАРЫХ ОБРАЗОВ ПРОЕКТА
-          echo "🗑️ Удаление старых образов проекта..."
+          # ==========================================
+          # 3. УДАЛЕНИЕ СТАРЫХ ОБРАЗОВ
+          # ==========================================
+          echo ""
+          echo "🗑️  ШАГ 3: Удаление старых образов..."
+          
+          # Удаление всех образов проекта
           docker images --filter "reference=*aurora-trading-bot*" --format "{{.ID}}" | xargs -r docker rmi -f 2>/dev/null || true
-          docker images --filter "reference=pavellagerev/aurora-trading-bot*" --format "{{.ID}}" | xargs -r docker rmi -f 2>/dev/null || true
+          docker images --filter "reference=${{ secrets.DOCKER_USERNAME }}/aurora-trading-bot*" --format "{{.ID}}" | xargs -r docker rmi -f 2>/dev/null || true
           
-          # 4. ОЧИСТКА DOCKER (build cache, неиспользуемые образы)
-          echo "🧹 Очистка Docker (build cache, неиспользуемые образы)..."
-          docker system prune -a --volumes -f || true
+          # Удаление dangling образов
+          docker image prune -f || true
+          echo "✅ Старые образы удалены"
           
-          # 5. ОБНОВЛЕНИЕ КОДА ИЗ GIT
-          echo "📥 Обновление кода из GitHub..."
-          git fetch origin
-          git reset --hard origin/main
-          git clean -fd
+          # ==========================================
+          # 4. ОЧИСТКА DOCKER (build cache, volumes)
+          # ==========================================
+          echo ""
+          echo "🧹 ШАГ 4: Очистка Docker (build cache, неиспользуемые ресурсы)..."
+          docker system prune -a -f --volumes || true
+          echo "✅ Docker очищен"
           
-          # 6. ВОССТАНОВЛЕНИЕ .env.live
-          echo "🔐 Восстановление .env.live..."
-          if [ -f ~/.env.live.backup ]; then
-            cp ~/.env.live.backup .env.live
-            chmod 600 .env.live
-            echo "✅ .env.live восстановлен из бэкапа"
+          # ==========================================
+          # 5. ОБНОВЛЕНИЕ/КЛОНИРОВАНИЕ КОДА
+          # ==========================================
+          echo ""
+          echo "📥 ШАГ 5: Обновление кода из GitHub..."
+          
+          if [ ! -d "$PROJECT_DIR" ]; then
+            echo "📁 Создание директории проекта..."
+            mkdir -p "$(dirname "$PROJECT_DIR")"
+            cd "$(dirname "$PROJECT_DIR")"
+            git clone https://github.com/${{ github.repository }}.git "$(basename "$PROJECT_DIR")"
+            cd "$PROJECT_DIR"
           else
-            # Если бэкапа нет, создаём из секретов
-            echo "${{ secrets.DOT_ENV }}" > .env.live
-            chmod 600 .env.live
-            echo "✅ .env.live создан из секретов"
+            cd "$PROJECT_DIR"
+            echo "🔄 Обновление существующего репозитория..."
+            git fetch origin
+            git reset --hard origin/main
+            git clean -fd
           fi
           
+          echo "✅ Код обновлён"
+          
+          # ==========================================
+          # 6. ВОССТАНОВЛЕНИЕ .env.live
+          # ==========================================
+          echo ""
+          echo "🔐 ШАГ 6: Восстановление .env.live..."
+          
+          # Ищем последний бэкап
+          LATEST_BACKUP=$(ls -t "$BACKUP_DIR/.env.live."* 2>/dev/null | head -1)
+          
+          if [ -n "$LATEST_BACKUP" ] && [ -f "$LATEST_BACKUP" ]; then
+            cp "$LATEST_BACKUP" "$PROJECT_DIR/.env.live"
+            chmod 600 "$PROJECT_DIR/.env.live"
+            echo "✅ .env.live восстановлен из бэкапа: $(basename "$LATEST_BACKUP")"
+          else
+            # Если бэкапа нет, создаём из секретов GitHub
+            if [ -n "${{ secrets.DOT_ENV }}" ]; then
+              echo "${{ secrets.DOT_ENV }}" > "$PROJECT_DIR/.env.live"
+              chmod 600 "$PROJECT_DIR/.env.live"
+              echo "✅ .env.live создан из секретов GitHub"
+            else
+              echo "⚠️  ВНИМАНИЕ: .env.live не найден и секреты не заданы!"
+              echo "⚠️  Создайте .env.live вручную на сервере!"
+            fi
+          fi
+          
+          # ==========================================
           # 7. СОЗДАНИЕ НЕОБХОДИМЫХ ДИРЕКТОРИЙ
-          echo "📁 Создание директорий..."
+          # ==========================================
+          echo ""
+          echo "📁 ШАГ 7: Создание необходимых директорий..."
+          cd "$PROJECT_DIR"
           mkdir -p logs data
           chmod 755 logs data
+          echo "✅ Директории созданы"
           
+          # ==========================================
           # 8. ЗАГРУЗКА НОВОГО ОБРАЗА
-          echo "⬇️ Загрузка нового образа из Docker Hub..."
-          docker compose -p aurora_project -f docker-compose.production.yml pull
+          # ==========================================
+          echo ""
+          echo "⬇️  ШАГ 8: Загрузка нового образа из Docker Hub..."
+          docker compose -f docker-compose.production.yml pull
+          echo "✅ Новый образ загружен"
           
-          # 9. ЗАПУСК КОНТЕЙНЕРА
-          echo "▶️ Запуск контейнера..."
-          docker compose -p aurora_project -f docker-compose.production.yml up -d
+          # ==========================================
+          # 9. ЗАПУСК КОНТЕЙНЕРА В АВТОНОМНОМ РЕЖИМЕ
+          # ==========================================
+          echo ""
+          echo "▶️  ШАГ 9: Запуск контейнера в автономном режиме..."
+          docker compose -f docker-compose.production.yml up -d
+          echo "✅ Контейнер запущен"
           
+          # ==========================================
           # 10. ПРОВЕРКА СТАТУСА
-          echo "🔍 Проверка статуса контейнера..."
-          sleep 5
+          # ==========================================
+          echo ""
+          echo "🔍 ШАГ 10: Проверка статуса контейнера..."
+          sleep 10
           
           # Проверка, что контейнер запущен
-          if docker compose -p aurora_project -f docker-compose.production.yml ps | grep -q "Up"; then
-            echo "✅ Контейнер успешно запущен!"
-            docker compose -p aurora_project -f docker-compose.production.yml ps
+          if docker compose -f docker-compose.production.yml ps | grep -q "Up"; then
+            echo ""
+            echo "✅ =========================================="
+            echo "✅ КОНТЕЙНЕР УСПЕШНО ЗАПУЩЕН!"
+            echo "✅ =========================================="
+            echo ""
+            docker compose -f docker-compose.production.yml ps
+            echo ""
+            echo "📋 Последние логи (первые 30 строк):"
+            docker compose -f docker-compose.production.yml logs --tail=30 aurora-bot
           else
-            echo "⚠️ Контейнер не запущен или в процессе запуска"
+            echo ""
+            echo "⚠️  =========================================="
+            echo "⚠️  ПРОБЛЕМА: Контейнер не запущен!"
+            echo "⚠️  =========================================="
+            echo ""
             echo "📋 Статус контейнеров:"
-            docker compose -p aurora_project -f docker-compose.production.yml ps || true
-            echo "📋 Последние логи:"
-            docker compose -p aurora_project -f docker-compose.production.yml logs --tail=50 aurora-bot || true
+            docker compose -f docker-compose.production.yml ps || true
+            echo ""
+            echo "📋 Последние логи (последние 50 строк):"
+            docker compose -f docker-compose.production.yml logs --tail=50 aurora-bot || true
+            echo ""
+            exit 1
           fi
           
-          # 11. ФИНАЛЬНАЯ ОЧИСТКА (старые образы без тегов)
-          echo "🧹 Финальная очистка..."
+          # ==========================================
+          # 11. ФИНАЛЬНАЯ ОЧИСТКА
+          # ==========================================
+          echo ""
+          echo "🧹 ШАГ 11: Финальная очистка..."
           docker image prune -f || true
           
-          echo "✅ Деплой завершён успешно!"
+          # Удаление старых бэкапов (оставляем последние 5)
+          ls -t "$BACKUP_DIR/.env.live."* 2>/dev/null | tail -n +6 | xargs -r rm -f || true
+          
+          echo ""
+          echo "✅ =========================================="
+          echo "✅ ДЕПЛОЙ ЗАВЕРШЁН УСПЕШНО!"
+          echo "✅ =========================================="
+          echo ""
+          echo "📊 Информация о деплое:"
+          echo "   • Коммит: ${{ github.sha }}"
+          echo "   • Автор: ${{ github.actor }}"
+          echo "   • Сообщение: ${{ github.event.head_commit.message || 'Manual deploy' }}"
+          echo "   • Время: $(date)"
+          echo ""
 
-  send_message:
+  # ==========================================
+  # 4. УВЕДОМЛЕНИЕ В TELEGRAM
+  # ==========================================
+  notify:
+    name: 📢 Send Telegram Notification
     runs-on: ubuntu-latest
     needs: deploy
-    if: github.ref == 'refs/heads/main'
+    if: always() && github.ref == 'refs/heads/main'
     
     steps:
-    - name: Send message
+    - name: 📢 Send Telegram notification
       uses: appleboy/telegram-action@master
       with:
         to: ${{ secrets.TELEGRAM_TO }}
         token: ${{ secrets.TELEGRAM_TOKEN }}
         message: |
-          ✅ Деплой проекта Aurora Trading Bot успешно выполнен!
+          {{#if success}}
+          ✅ **Деплой Aurora Trading Bot успешно выполнен!**
           
-          Инициатор: ${{ github.actor }}
-          Коммит: "${{ github.event.commits[0].message }}"
-          Посмотреть коммит: https://github.com/${{ github.repository }}/commit/${{ github.sha }}
-
+          📦 Репозиторий: ${{ github.repository }}
+          👤 Инициатор: ${{ github.actor }}
+          📝 Коммит: "${{ github.event.head_commit.message || 'Manual deploy' }}"
+          🔗 Посмотреть: https://github.com/${{ github.repository }}/commit/${{ github.sha }}
+          ⏰ Время: ${{ github.event.head_commit.timestamp || github.event.created_at }}
+          {{else}}
+          ❌ **Ошибка при деплое Aurora Trading Bot!**
+          
+          📦 Репозиторий: ${{ github.repository }}
+          👤 Инициатор: ${{ github.actor }}
+          📝 Коммит: "${{ github.event.head_commit.message || 'Manual deploy' }}"
+          🔗 Посмотреть: https://github.com/${{ github.repository }}/commit/${{ github.sha }}
+          
+          ⚠️ Проверьте логи деплоя для деталей.
+          {{/if}}

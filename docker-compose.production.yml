@@ -21,7 +21,6 @@ services:
       - ./data:/app/data
       - ./logs:/app/logs
       - ./aurora_x.db:/app/aurora_x.db
-      - ./aurora.db:/app/aurora.db
     
     # Логирование
     logging:

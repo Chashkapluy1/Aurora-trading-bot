@@ -202,3 +202,56 @@ class DBManager:
         except Exception as e:
             logger.error(f"DB Get History Error: {e}")
             raise DBManagerError(f"Get history failed: {e}")
+
+    async def cleanup_old_data(self, days_to_keep: int = 30) -> Dict[str, int]:
+        """
+        Удаляет старые данные из базы данных.
+        
+        Args:
+            days_to_keep: Количество дней для хранения данных
+            
+        Returns:
+            Dict с количеством удалённых записей по таблицам
+        """
+        try:
+            await self._ensure_init()
+            from datetime import timedelta
+            cutoff_date = datetime.now() - timedelta(days=days_to_keep)
+            
+            deleted = {"cycles": 0, "signals": 0, "trades": 0}
+            
+            async with aiosqlite.connect(self.db_path) as db:
+                # Удаление старых cycles
+                cursor = await db.execute(
+                    "DELETE FROM cycles WHERE timestamp < ?",
+                    (cutoff_date,)
+                )
+                deleted["cycles"] = cursor.rowcount
+                
+                # Удаление старых signals
+                cursor = await db.execute(
+                    "DELETE FROM signals WHERE timestamp < ?",
+                    (cutoff_date,)
+                )
+                deleted["signals"] = cursor.rowcount
+                
+                # Удаление старых закрытых trades
+                cursor = await db.execute(
+                    "DELETE FROM trades WHERE status = 'CLOSED' AND exit_time < ?",
+                    (cutoff_date,)
+                )
+                deleted["trades"] = cursor.rowcount
+                
+                await db.commit()
+                
+                # VACUUM для уменьшения размера файла
+                if sum(deleted.values()) > 0:
+                    logger.info(f"Cleaning up {sum(deleted.values())} old records, running VACUUM...")
+                    await db.execute("VACUUM")
+                    await db.commit()
+                    logger.info(f"Cleanup complete: {deleted}")
+            
+            return deleted
+        except Exception as e:
+            logger.error(f"DB Cleanup Error: {e}")
+            raise DBManagerError(f"Cleanup failed: {e}")

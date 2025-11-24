@@ -395,11 +395,9 @@ class XWorker:
 
             self.last_signal_time = time.time()
             
-            # 5. Log & Execute
-            await safe_async(
-                self.db.log_cycle, symbol, direction, score, decision
-            )
-            
+            # 5. Execute Signal
+            # В БД записывается ТОЛЬКО когда реально открывается позиция (в order_executor.save_trade)
+            # Не записываем каждый цикл или сигнал, только реальные сделки
             if direction in ["long", "short"]:
                 logger.info(
                     f"✅ SIGNAL {symbol}: {direction.upper()} "
