@@ -315,20 +315,27 @@ jobs:
           mkdir -p logs data
           chmod 755 logs data
           
-          # Создаём файл базы данных, если его нет (для правильного монтирования volume)
-          # Важно: файл должен существовать ДО запуска контейнера
-          if [ ! -f "aurora_x.db" ]; then
-            touch aurora_x.db
-            echo "✅ Файл базы данных создан"
+          # Удаляем старую директорию aurora_x.db, если она существует (ошибка монтирования)
+          if [ -d "aurora_x.db" ]; then
+            sudo rm -rf aurora_x.db
+            echo "✅ Удалена ошибочная директория aurora_x.db"
+          fi
+          
+          # Создаём директорию db для базы данных
+          mkdir -p db
+          chmod 755 db
+          
+          # Создаём файл базы данных в директории db
+          if [ ! -f "db/aurora_x.db" ]; then
+            touch db/aurora_x.db
+            echo "✅ Файл базы данных создан в db/aurora_x.db"
           fi
           
           # Устанавливаем правильные права доступа
-          # После остановки контейнера исправляем права на файлы, созданные контейнером
-          if [ -f "aurora_x.db" ]; then
-            # Пробуем исправить права (может потребоваться sudo)
-            sudo chown $USER:$USER aurora_x.db 2>/dev/null || true
-            sudo chmod 666 aurora_x.db 2>/dev/null || true
-            echo "✅ Права доступа к базе данных проверены"
+          if [ -f "db/aurora_x.db" ]; then
+            sudo chown $USER:$USER db/aurora_x.db 2>/dev/null || chown $USER:$USER db/aurora_x.db 2>/dev/null || true
+            sudo chmod 666 db/aurora_x.db 2>/dev/null || chmod 666 db/aurora_x.db 2>/dev/null || true
+            echo "✅ Права доступа к базе данных установлены (666)"
           fi
           
           echo "✅ Директории и база данных готовы"
@@ -382,12 +389,18 @@ jobs:
           echo "✅ Контейнер запущен"
           
           # Исправляем права доступа к файлам, созданным контейнером
-          sleep 3
-          if [ -f "aurora_x.db" ]; then
-            sudo chown $USER:$USER aurora_x.db 2>/dev/null || true
-            sudo chmod 666 aurora_x.db 2>/dev/null || true
-            echo "✅ Права доступа к базе данных исправлены после запуска контейнера"
+          sleep 5
+          if [ -f "db/aurora_x.db" ]; then
+            # Исправляем права после того, как контейнер создал/изменил файл
+            sudo chown $USER:$USER db/aurora_x.db 2>/dev/null || true
+            sudo chmod 666 db/aurora_x.db 2>/dev/null || true
+            echo "✅ Права доступа к базе данных исправлены на хосте"
           fi
+          
+          # Исправляем права внутри контейнера
+          echo "Исправление прав доступа к базе данных внутри контейнера..."
+          docker exec aurora-trading-bot bash -c "chmod 666 /app/db/aurora_x.db 2>/dev/null || mkdir -p /app/db && touch /app/db/aurora_x.db && chmod 666 /app/db/aurora_x.db" 2>/dev/null || true
+          echo "✅ Права доступа к базе данных исправлены внутри контейнера"
           
           # ==========================================
           # 12. ПРОВЕРКА СТАТУСА

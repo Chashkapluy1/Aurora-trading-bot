@@ -1,10 +1,22 @@
 import os
 import sys
 import asyncio
+from pathlib import Path
 
 # 1. Force Environment Selection BEFORE other imports
 os.environ["MODE"] = "live"
 os.environ["ENV_FILE"] = ".env.live"
+
+# 2. Создаём директорию и файл базы данных с правильными правами, если их нет
+db_dir = Path("db")
+db_dir.mkdir(exist_ok=True)
+db_path = db_dir / "aurora_x.db"
+if not db_path.exists():
+    try:
+        db_path.touch()
+        os.chmod(db_path, 0o666)
+    except Exception:
+        pass  # Игнорируем ошибки, если не можем создать файл
 
 # Теперь можно импортировать модули проекта
 # ConfigLoader подхватит ENV_FILE=.env.live

@@ -21,13 +21,36 @@ class DBManager:
     - Signals (raw signals)
     """
 
-    def __init__(self, db_path: str = "aurora_x.db"):
-        self.db_path = db_path
+    def __init__(self, db_path: str = None):
+        # Используем путь в директории db, если она доступна, иначе текущую директорию
+        if db_path is None:
+            from pathlib import Path
+            db_dir = Path("db")
+            if db_dir.exists() and db_dir.is_dir():
+                self.db_path = str(db_dir / "aurora_x.db")
+            else:
+                self.db_path = "aurora_x.db"
+        else:
+            self.db_path = db_path
         self._init_done = False
 
     async def _init_db(self) -> None:
         """Initializes database tables and indexes."""
         try:
+            # Создаём директорию для базы данных, если нужно
+            from pathlib import Path
+            db_file = Path(self.db_path)
+            if db_file.parent != Path('.'):
+                db_file.parent.mkdir(parents=True, exist_ok=True)
+            
+            # Устанавливаем правильные права на файл, если он существует
+            if db_file.exists():
+                try:
+                    import os
+                    os.chmod(self.db_path, 0o666)
+                except Exception:
+                    pass  # Игнорируем ошибки прав доступа
+            
             async with aiosqlite.connect(self.db_path) as db:
                 # 1. Trades Table
                 await db.execute("""
@@ -91,7 +114,32 @@ class DBManager:
             if db_file.parent != Path('.'):
                 db_file.parent.mkdir(parents=True, exist_ok=True)
                 logger.info(f"Created directory for DB: {db_file.parent}")
-            raise DBManagerError(f"DB Init failed: {e}")
+            
+            # Попытка исправить права доступа
+            try:
+                import os
+                if db_file.exists():
+                    os.chmod(self.db_path, 0o666)
+                    logger.info(f"Fixed permissions for DB file: {self.db_path}")
+                else:
+                    # Создаём пустой файл с правильными правами
+                    db_file.touch()
+                    os.chmod(self.db_path, 0o666)
+                    logger.info(f"Created DB file with correct permissions: {self.db_path}")
+            except Exception as perm_err:
+                logger.warning(f"Could not fix DB permissions: {perm_err}")
+            
+            # Повторная попытка подключения после исправления прав
+            try:
+                async with aiosqlite.connect(self.db_path) as db:
+                    await db.execute("SELECT 1")
+                logger.info("DB connection successful after permission fix")
+                # Перезапускаем инициализацию
+                await self._init_db()
+                return
+            except Exception as retry_err:
+                logger.critical(f"DB Init retry failed: {retry_err}")
+                raise DBManagerError(f"DB Init failed: {e}")
 
     async def _ensure_init(self) -> None:
         """Ensures DB is initialized before operations."""
