@@ -59,8 +59,20 @@ deploy.sh
 DEPLOY.md
 CHECK_CI_CD.md
 PROJECT_EVALUATION.md
+.code-quality.md
+CLEANUP_SUMMARY.md
+
+# Utility scripts (not used in production)
+check_connection.py
+update_imports.py
+
+# Code quality configs
+cspell.json
+
+# Development docker-compose (production uses docker-compose.production.yml)
+docker-compose.yml
 
 # Keep important documentation
-# README.md - keep
+# README.md - keep (if exists)
 # BOT_PASSPORT.md - keep
 # .github/README.md - keep
