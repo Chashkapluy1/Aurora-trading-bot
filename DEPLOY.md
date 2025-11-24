@@ -103,34 +103,48 @@ git push -u origin main
 
 ---
 
-## ЧАСТЬ 3: ПЕРВОЕ ПОДКЛЮЧЕНИЕ К СЕРВЕРУ
 
-### 3.1 Подключение через SSH
+**Шаг 2: После успешного входа измените пароль**
 
-На Windows (PowerShell или CMD):
-
-```powershell
-ssh root@83.69.248.216
+Когда вы войдете в систему, вы увидите приглашение командной строки:
+```
+ubuntu@9457:~$
 ```
 
-**Введите пароль:** `ubuntu^vT)h/25`
-
-При первом подключении появится предупреждение:
+**Измените пароль для пользователя ubuntu:**
+```bash
+passwd
 ```
-The authenticity of host '83.69.248.216' can't be established.
-Are you sure you want to continue connecting (yes/no)?
-```
-Введите: **yes**
 
-### 3.2 Обновление системы
+**Установить пароль для root (опционально, не обязательно):**
+```bash
+sudo passwd root
+```
+
+### 3.4 Обновление системы
 
 ```bash
 # Обновить список пакетов
-apt update
+sudo apt update
 
 # Обновить систему
-apt upgrade -y
+sudo apt upgrade -y
 ```
+
+**⚠️ Если во время обновления появится вопрос о конфигурационном файле:**
+
+Если система спросит:
+```
+Configuration file '/etc/cloud/cloud.cfg'
+==> Modified (by you or by a script) since installation.
+==> Package distributor has shipped an updated version.
+What would you like to do about it?
+*** cloud.cfg (Y/I/N/O/D/Z) [default=N] ?
+```
+
+**Рекомендуется:** Нажмите **`N`** (или просто Enter) - оставить текущую версию.
+
+Это безопасно и не повлияет на работу сервера.
 
 ---
 
@@ -139,8 +153,8 @@ apt upgrade -y
 ### 4.1 Создание пользователя
 
 ```bash
-# Создать пользователя
-adduser developer
+# Создать пользователя (ВАЖНО: используйте sudo!)
+sudo adduser developer
 
 # Система спросит:
 # New password: [ВВЕДИТЕ ПАРОЛЬ - ЗАПОМНИТЕ ЕГО!]
@@ -182,30 +196,63 @@ exit
 
 ## ЧАСТЬ 5: НАСТРОЙКА SSH-КЛЮЧЕЙ
 
-### 5.1 Генерация ключей (на вашем локальном компьютере!)
+### 5.1 Генерация ключей (на вашем ЛОКАЛЬНОМ компьютере!)
 
-Откройте PowerShell на вашем компьютере:
+**⚠️ ВАЖНО:** Ключи создаются на вашем компьютере (Windows), а не на сервере!
+
+Откройте PowerShell на вашем локальном компьютере:
 
 ```powershell
 # Генерация SSH-ключа
 ssh-keygen -t ed25519 -C "your_email@example.com"
 
 # Ответьте на вопросы:
-# Enter file in which to save the key: [Нажмите Enter]
+# Enter file in which to save the key: [Нажмите Enter - будет создан в C:\Users\ВашеИмя\.ssh\id_ed25519]
 # Enter passphrase: [Нажмите Enter или установите пароль]
 # Enter same passphrase again: [Повторите]
 ```
 
 ### 5.2 Копирование ключа на сервер
 
+**Способ 1: Через ssh-copy-id (если установлен в Windows)**
+
 ```powershell
-# Копировать публичный ключ на сервер
+# В PowerShell на вашем компьютере
 ssh-copy-id -i $env:USERPROFILE\.ssh\id_ed25519.pub developer@83.69.248.216
 
 # Введите пароль пользователя developer
 ```
 
+**Способ 2: Вручную (если ssh-copy-id не работает)**
+
+```powershell
+# В PowerShell на вашем компьютере
+# 1. Просмотреть публичный ключ
+cat $env:USERPROFILE\.ssh\id_ed25519.pub
+
+# 2. Скопировать весь вывод (от ssh-ed25519 до email)
+# 3. На сервере выполнить:
+```
+
+Затем на сервере (подключившись как `developer`):
+
+```bash
+# Создать директорию .ssh (если не существует)
+mkdir -p ~/.ssh
+chmod 700 ~/.ssh
+
+# Добавить публичный ключ в authorized_keys
+nano ~/.ssh/authorized_keys
+# Вставьте скопированный публичный ключ (Ctrl+Shift+V)
+# Сохраните: Ctrl+X, затем Y, затем Enter
+
+# Установить правильные права
+chmod 600 ~/.ssh/authorized_keys
+```
+
 ### 5.3 Проверка подключения
+
+На вашем локальном компьютере в PowerShell:
 
 ```powershell
 # Подключиться без пароля
@@ -282,18 +329,19 @@ ssh developer@83.69.248.216
 docker run hello-world
 ```
 
-### 6.4 Установка Docker Compose
+### 6.4 Проверка Docker Compose
+
+Docker Compose уже установлен как плагин! Проверьте:
 
 ```bash
-# Загрузить последнюю версию
-sudo curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+# Проверить версию (новый синтаксис)
+docker compose version
 
-# Сделать исполняемым
-sudo chmod +x /usr/local/bin/docker-compose
-
-# Проверить
+# Или старый синтаксис (если нужен)
 docker-compose --version
 ```
+
+**Примечание:** В новых версиях Docker используется команда `docker compose` (без дефиса), но старый синтаксис `docker-compose` тоже работает.
 
 ### 6.5 Включить Docker при загрузке
 
@@ -335,14 +383,35 @@ sudo ufw status
 
 ### 9.1 Клонирование репозитория
 
-```bash
-# Создать папку для проектов
-mkdir -p ~/projects
-cd ~/projects
+**⚠️ ВАЖНО:** GitHub не поддерживает аутентификацию по паролю. Нужен Personal Access Token.
 
-# Клонировать репозиторий (замените YOUR_USERNAME)
-git clone https://github.com/YOUR_USERNAME/aurora-trading-bot.git
-cd aurora-trading-bot
+**Способ 1: Использовать Personal Access Token (рекомендуется)**
+
+1. **Создайте токен на GitHub:**
+   - Зайдите на [github.com](https://github.com) → Settings → Developer settings → Personal access tokens → Tokens (classic)
+   - Нажмите "Generate new token (classic)"
+   - Выберите scope: `repo` (полный доступ к репозиториям)
+   - Скопируйте токен (он показывается только один раз!)
+
+2. **Клонируйте репозиторий:**
+   ```bash
+   # Создать папку для проектов
+   mkdir -p ~/projects
+   cd ~/projects
+   
+   # Клонировать (используйте токен вместо пароля)
+   git clone https://github.com/Chashkapluy1/Aurora-trading-bot.git
+   # Username: Chashkapluy1
+   # Password: [ВСТАВЬТЕ ВАШ PERSONAL ACCESS TOKEN]
+   cd Aurora-trading-bot
+   ```
+
+**Способ 2: Использовать SSH (если настроен SSH-ключ на GitHub)**
+
+```bash
+# Клонировать через SSH
+git clone git@github.com:Chashkapluy1/Aurora-trading-bot.git
+cd Aurora-trading-bot
 ```
 
 ### 9.2 Создание .env.live файла
@@ -558,6 +627,34 @@ sudo systemctl status aurora-bot.service
 ---
 
 ## 🆘 УСТРАНЕНИЕ ПРОБЛЕМ
+
+### Проблемы с SSH подключением
+
+**Ошибка: "Permission denied (publickey, password)"**
+
+1. **Проверьте пароль:**
+   - Пароль: `ubuntu^vT)h/25` (все символы важны!)
+   - Убедитесь, что Caps Lock выключен
+   - Попробуйте скопировать пароль и вставить через **Правую кнопку мыши**
+
+2. **Используйте PowerShell вместо Git Bash:**
+   ```powershell
+   # Откройте PowerShell (не Git Bash!)
+   ssh root@83.69.248.216
+   ```
+
+3. **Альтернатива: Веб-консоль хостинга**
+   - Зайдите в личный кабинет Hoster.ru
+   - Найдите ваш VDS
+   - Используйте кнопку **"Web-Консоль"** для подключения через браузер
+   - Это обходит проблемы с SSH клиентом
+
+4. **Проверьте, что сервер включен:**
+   - В личном кабинете Hoster.ru статус должен быть **"Включен"**
+
+5. **Если ничего не помогает:**
+   - Свяжитесь с поддержкой Hoster.ru
+   - Попросите сбросить пароль root или предоставить новый
 
 ### Бот не запускается
 
