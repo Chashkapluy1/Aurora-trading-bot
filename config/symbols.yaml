@@ -1,0 +1,8 @@
+# Symbol List and Time Settings
+SYMBOLS:
+  - "ETH-USDT-SWAP"
+  - "SOL-USDT-SWAP"
+  - "XRP-USDT-SWAP"
+
+TIMEFRAME: "1m"
+LOOP_DELAY: 2  # Seconds between cycles

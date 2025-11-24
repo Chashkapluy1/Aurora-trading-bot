@@ -1,0 +1,23 @@
+# Operational Mode Settings
+
+MODES:
+  X_MODE: true        # Enable X-Strategy logic
+  AG_MODE: true       # Aggressive Mode (Wider stops, higher targets)
+  LIVE_TRADING: true  # True = Send orders to Exchange (Real or Demo API)
+  USE_SANDBOX: true   # True = OKX Demo Trading (Requires Demo API Keys)
+
+EXECUTION:
+  SL_TP:
+    BASE_SL_PERCENT: 0.015   # 1.5% Default Stop Loss
+    BASE_TP_PERCENT: 0.035   # 3.5% Default Take Profit
+    AG_SL_MULTIPLIER: 1.5    # Multiplier for Aggressive Mode
+    AG_TP_MULTIPLIER: 1.5    # Multiplier for Aggressive Mode
+  
+  TRAILING:
+    ENABLED: true
+    ACTIVATION_PROFIT: 0.01  # Start trailing after 1% profit
+    CALLBACK_RATE: 0.005     # 0.5% trailing distance
+
+FAIL_SAFE:
+  MIN_EQUITY: 50.0           # Stop trading if equity < 50$
+  MAX_CONSECUTIVE_ERRORS: 5  # Pause after 5 errors

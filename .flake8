@@ -1,0 +1,49 @@
+[flake8]
+max-line-length = 79
+extend-ignore = E203, E266, E501, W503, W391
+exclude =
+    .git,
+    __pycache__,
+    venv,
+    .venv,
+    build,
+    dist,
+    *.egg-info,
+    catboost_info,
+    archive,
+    data
+per-file-ignores =
+    __init__.py:F401
+    tools/train_model.py:E402
+    worker.py:C901
+    logic/analysis_engine.py:C901
+    logic/strategy_manager.py:C901
+    tools/advanced_backtester.py:F401
+    artificial_intelligence/*.py:F401,F811,F824,W291
+    strategies/*.py:F401
+    tools/backtester.py:F401
+    tools/portfolio.py:F401
+    tools/portfolio_advanced.py:F401
+    tools/strategy_analyzer.py:F401
+    logic/anomaly_detector.py:F401
+    logic/health_check.py:F401,F841
+    logic/utils/market_data.py:F401
+    logic/utils/feature_store.py:F401
+    logic/utils/microstructure.py:F401
+    logic/utils/ai_feedback.py:E741
+    logic/utils/pattern_bank.py:E741
+    logic/utils/context_memory.py:E231
+    tools/trader_module.py:F841
+    tools/db_audit.py:F541
+    check_oi_activation.py:F541
+    check_oi_memory.py:F541
+    diagnose_oi.py:F541
+    check_bot_status.py:F541
+    check_bot_status.py:W291
+    logic/handlers.py:F541
+    settings/config.py:F401
+    tools/*.py:F401
+    logic/utils/*.py:F401
+    tools/pump_retrainer.py:C901
+max-complexity = 25
+
