@@ -22,6 +22,20 @@
    - Telegram Bot Token
    - OKX Exchange API ключи (для торговли)
 
+## 🔄 CI/CD Pipeline
+
+Проект настроен с GitHub Actions для автоматической проверки кода:
+- ✅ Линтинг (flake8, black, isort)
+- ✅ Тесты (pytest)
+- ✅ Проверка типов (mypy)
+- 📱 Уведомления в Telegram
+
+**Настройка:** Добавьте секреты `TELEGRAM_TOKEN` и `TELEGRAM_TO` в GitHub Settings → Secrets
+
+Подробнее: [.github/README.md](.github/README.md)
+
+---
+
 ## 🐳 Быстрый старт с Docker (Рекомендуется)
 
 ### Деплой на сервер

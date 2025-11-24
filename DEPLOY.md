@@ -1,75 +1,128 @@
-# 🚀 Полная инструкция по деплою Aurora Trading Bot
+# 🚀 ПОЛНАЯ ИНСТРУКЦИЯ ПО ДЕПЛОЮ AURORA TRADING BOT
 
-## 📋 Содержание
-1. [Подготовка проекта для GitHub](#1-подготовка-проекта-для-github)
-2. [Настройка сервера](#2-настройка-сервера)
-3. [Деплой на сервер](#3-деплой-на-сервер)
-4. [Управление ботом](#4-управление-ботом)
-5. [Мониторинг и логи](#5-мониторинг-и-логи)
+## 📋 Ваши данные сервера
+
+- **IP-адрес:** 83.69.248.216
+- **Логин root:** root
+- **Пароль root:** ubuntu^vT)h/25
+- **Порт SSH:** 22
 
 ---
 
-## 1. Подготовка проекта для GitHub
+## ЧАСТЬ 1: ПОДГОТОВКА ПРОЕКТА ДЛЯ GITHUB
 
-### 1.1 Проверка .gitignore
+### 1.1 Инициализация Git на вашем компьютере
 
-Убедитесь, что `.gitignore` содержит все необходимые исключения (уже создан).
+Откройте PowerShell или CMD в папке проекта:
 
-### 1.2 Инициализация Git репозитория
-
-```bash
-# На вашем локальном компьютере
+```powershell
 cd D:\Dev\analitic_BOT
 
-# Инициализация Git (если еще не сделано)
+# Проверить статус Git
+git status
+
+# Если Git еще не инициализирован
 git init
 
-# Добавление всех файлов
+# Добавить все файлы
 git add .
 
-# Первый коммит
-git commit -m "Initial commit: Aurora Trading Bot"
+# Создать первый коммит
+git commit -m "Initial commit: Aurora Trading Bot with Docker support"
 ```
 
-### 1.3 Создание репозитория на GitHub
+### 1.2 Создание репозитория на GitHub
 
-1. Зайдите на [GitHub.com](https://github.com)
-2. Нажмите "New repository"
-3. Название: `aurora-trading-bot` (или любое другое)
-4. Описание: "Aurora X-Strategy Trading Bot for OKX"
-5. Выберите **Private** (рекомендуется для торгового бота)
-6. НЕ добавляйте README, .gitignore или лицензию (у нас уже есть)
-7. Нажмите "Create repository"
+1. Зайдите на [github.com](https://github.com) и войдите в аккаунт
+2. Нажмите **"+"** → **"New repository"**
+3. Заполните:
+   - **Repository name:** `aurora-trading-bot`
+   - **Description:** `Aurora X-Strategy Trading Bot for OKX`
+   - **Visibility:** Выберите **Private** (рекомендуется!)
+   - **НЕ** ставьте галочки на README, .gitignore, license
+4. Нажмите **"Create repository"**
 
-### 1.4 Загрузка кода на GitHub
+### 1.3 Загрузка кода на GitHub
 
-```bash
-# Добавьте remote репозиторий (замените YOUR_USERNAME на ваш GitHub username)
+```powershell
+# Добавить remote (замените YOUR_USERNAME на ваш GitHub username)
 git remote add origin https://github.com/YOUR_USERNAME/aurora-trading-bot.git
 
-# Переименуйте ветку в main (если нужно)
+# Переименовать ветку в main
 git branch -M main
 
-# Загрузите код
+# Загрузить код
 git push -u origin main
 ```
 
-**Введите ваш GitHub username и Personal Access Token** (если требуется).
+**Если попросит авторизацию:**
+- Username: ваш GitHub username
+- Password: используйте **Personal Access Token** (не пароль!)
+  - Создать токен: GitHub → Settings → Developer settings → Personal access tokens → Generate new token
+  - Выберите scope: `repo`
 
 ---
 
-## 2. Настройка сервера
+## ЧАСТЬ 2: НАСТРОЙКА GITHUB ACTIONS (ОПЦИОНАЛЬНО, НО РЕКОМЕНДУЕТСЯ)
 
-### 2.1 Первое подключение к серверу
+### 2.1 Получить Telegram Chat ID
 
-```bash
-# Подключитесь к серверу
+1. Откройте Telegram
+2. Найдите бота [@userinfobot](https://t.me/userinfobot)
+3. Отправьте `/start`
+4. Бот вернет ваш Chat ID (например: `123456789`)
+5. **Запомните это число!**
+
+### 2.2 Добавить секреты в GitHub
+
+1. Зайдите в ваш репозиторий на GitHub
+2. Перейдите: **Settings** → **Secrets and variables** → **Actions**
+3. Нажмите **"New repository secret"**
+
+#### Добавить TELEGRAM_TOKEN:
+- **Name:** `TELEGRAM_TOKEN`
+- **Value:** Токен вашего Telegram бота (от @BotFather)
+- Нажмите **"Add secret"**
+
+#### Добавить TELEGRAM_TO:
+- **Name:** `TELEGRAM_TO`
+- **Value:** Ваш Chat ID (из шага 2.1)
+- Нажмите **"Add secret"**
+
+### 2.3 Что будет происходить
+
+**При каждом push в main/develop:**
+- ✅ Автоматически проверяется код
+- ✅ Запускаются тесты
+- ✅ Проверяется форматирование
+- 📱 При успехе - отправляется уведомление в Telegram
+
+**При создании тега (v1.0.0, v2.0.0 и т.д.):**
+- 🐳 Автоматически собирается Docker образ
+- 📦 Образ публикуется в GitHub Container Registry
+
+---
+
+## ЧАСТЬ 3: ПЕРВОЕ ПОДКЛЮЧЕНИЕ К СЕРВЕРУ
+
+### 3.1 Подключение через SSH
+
+На Windows (PowerShell или CMD):
+
+```powershell
 ssh root@83.69.248.216
-
-# Введите пароль: ubuntu^vT)h/25
 ```
 
-### 2.2 Обновление системы
+**Введите пароль:** `ubuntu^vT)h/25`
+
+При первом подключении появится предупреждение:
+```
+The authenticity of host '83.69.248.216' can't be established.
+Are you sure you want to continue connecting (yes/no)?
+```
+Введите: **yes**
+
+### 3.2 Обновление системы
 
 ```bash
 # Обновить список пакетов
@@ -79,45 +132,118 @@ apt update
 apt upgrade -y
 ```
 
-### 2.3 Создание пользователя developer
+---
+
+## ЧАСТЬ 4: СОЗДАНИЕ ПОЛЬЗОВАТЕЛЯ DEVELOPER
+
+### 4.1 Создание пользователя
 
 ```bash
 # Создать пользователя
 adduser developer
 
-# Введите пароль (запомните его!)
-# Остальные поля можно оставить пустыми
+# Система спросит:
+# New password: [ВВЕДИТЕ ПАРОЛЬ - ЗАПОМНИТЕ ЕГО!]
+# Retype new password: [ПОВТОРИТЕ ПАРОЛЬ]
+# Full Name []: [Нажмите Enter]
+# Room Number []: [Нажмите Enter]
+# Work Phone []: [Нажмите Enter]
+# Home Phone []: [Нажмите Enter]
+# Other []: [Нажмите Enter]
+# Is the information correct? [Y/n]: [Введите y]
+```
 
+### 4.2 Предоставление sudo прав
+
+```bash
 # Добавить в группу sudo
 usermod -aG sudo developer
 
 # Проверить
 groups developer
+# Должно показать: developer : developer sudo
 ```
 
-### 2.4 Настройка SSH-ключей (на вашем локальном компьютере)
+### 4.3 Проверка sudo
 
 ```bash
-# Генерация SSH-ключа (если еще нет)
+# Переключиться на developer
+su - developer
+
+# Проверить sudo
+sudo whoami
+# Должно показать: root
+
+# Вернуться на root
+exit
+```
+
+---
+
+## ЧАСТЬ 5: НАСТРОЙКА SSH-КЛЮЧЕЙ
+
+### 5.1 Генерация ключей (на вашем локальном компьютере!)
+
+Откройте PowerShell на вашем компьютере:
+
+```powershell
+# Генерация SSH-ключа
 ssh-keygen -t ed25519 -C "your_email@example.com"
 
-# Нажмите Enter для всех вопросов (или установите passphrase)
+# Ответьте на вопросы:
+# Enter file in which to save the key: [Нажмите Enter]
+# Enter passphrase: [Нажмите Enter или установите пароль]
+# Enter same passphrase again: [Повторите]
+```
 
-# Копирование ключа на сервер
-ssh-copy-id -i ~/.ssh/id_ed25519.pub developer@83.69.248.216
+### 5.2 Копирование ключа на сервер
+
+```powershell
+# Копировать публичный ключ на сервер
+ssh-copy-id -i $env:USERPROFILE\.ssh\id_ed25519.pub developer@83.69.248.216
 
 # Введите пароль пользователя developer
+```
 
-# Проверка подключения
+### 5.3 Проверка подключения
+
+```powershell
+# Подключиться без пароля
 ssh developer@83.69.248.216
 ```
 
-### 2.5 Установка Docker и Docker Compose
+Если не попросил пароль - отлично! Ключи работают.
+
+### 5.4 Удобная конфигурация SSH (опционально)
+
+На вашем локальном компьютере создайте файл `C:\Users\ВашеИмя\.ssh\config`:
+
+```
+Host aurora-server
+    HostName 83.69.248.216
+    User developer
+    IdentityFile C:\Users\ВашеИмя\.ssh\id_ed25519
+    Port 22
+```
+
+Теперь подключайтесь просто:
+```powershell
+ssh aurora-server
+```
+
+---
+
+## ЧАСТЬ 6: УСТАНОВКА DOCKER
+
+### 6.1 Подключение к серверу
+
+```powershell
+ssh developer@83.69.248.216
+```
+
+### 6.2 Установка Docker
 
 ```bash
-# Войти под пользователем developer
-ssh developer@83.69.248.216
-
 # Установить необходимые пакеты
 sudo apt install -y apt-transport-https ca-certificates curl software-properties-common
 
@@ -131,37 +257,69 @@ echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/docke
 sudo apt update
 sudo apt install -y docker-ce docker-ce-cli containerd.io
 
+# Проверить установку
+docker --version
+sudo docker run hello-world
+```
+
+### 6.3 Настройка Docker для пользователя
+
+```bash
 # Добавить пользователя в группу docker
 sudo usermod -aG docker developer
 
 # ВАЖНО: выйдите и заново войдите!
 exit
+```
+
+```powershell
+# На вашем компьютере - подключиться заново
 ssh developer@83.69.248.216
+```
 
-# Проверить Docker
-docker --version
+```bash
+# Проверить, что docker работает без sudo
 docker run hello-world
+```
 
-# Установить Docker Compose
+### 6.4 Установка Docker Compose
+
+```bash
+# Загрузить последнюю версию
 sudo curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+
+# Сделать исполняемым
 sudo chmod +x /usr/local/bin/docker-compose
+
+# Проверить
 docker-compose --version
 ```
 
-### 2.6 Установка Git
+### 6.5 Включить Docker при загрузке
 
 ```bash
+sudo systemctl enable docker
+```
+
+---
+
+## ЧАСТЬ 7: УСТАНОВКА GIT
+
+```bash
+# Установить Git
 sudo apt install -y git
 
-# Настройка Git
+# Настроить Git
 git config --global user.name "Your Name"
 git config --global user.email "your_email@example.com"
 ```
 
-### 2.7 Настройка файрвола
+---
+
+## ЧАСТЬ 8: НАСТРОЙКА ФАЙРВОЛА
 
 ```bash
-# Разрешить SSH (ОБЯЗАТЕЛЬНО перед включением!)
+# ВАЖНО: сначала разрешить SSH!
 sudo ufw allow 22/tcp
 
 # Включить файрвол
@@ -173,53 +331,61 @@ sudo ufw status
 
 ---
 
-## 3. Деплой на сервер
+## ЧАСТЬ 9: КЛОНИРОВАНИЕ И ЗАПУСК ПРОЕКТА
 
-### 3.1 Клонирование репозитория на сервер
+### 9.1 Клонирование репозитория
 
 ```bash
 # Создать папку для проектов
 mkdir -p ~/projects
 cd ~/projects
 
-# Клонировать репозиторий
+# Клонировать репозиторий (замените YOUR_USERNAME)
 git clone https://github.com/YOUR_USERNAME/aurora-trading-bot.git
 cd aurora-trading-bot
 ```
 
-### 3.2 Создание файла .env.live
+### 9.2 Создание .env.live файла
 
 ```bash
 # Скопировать шаблон
-cp .env.example .env.live
+cp env.example .env.live
 
 # Отредактировать файл
 nano .env.live
 ```
 
 **Заполните все значения:**
-- `OKX_API_KEY` - ваш API ключ OKX
-- `OKX_SECRET_KEY` - ваш секретный ключ OKX
-- `OKX_PASSPHRASE` - ваша парольная фраза OKX
-- `TELEGRAM_BOT_TOKEN` - токен вашего Telegram бота
-- `DEEPSEEK_API_KEY` - ключ DeepSeek API (если используется)
 
-**Сохраните:** `Ctrl+X`, затем `Y`, затем `Enter`
+```env
+OKX_API_KEY=ваш_okx_api_key
+OKX_SECRET_KEY=ваш_okx_secret_key
+OKX_PASSPHRASE=ваша_okx_passphrase
+TELEGRAM_BOT_TOKEN=ваш_telegram_bot_token
+DEEPSEEK_API_KEY=ваш_deepseek_key (если используется)
+MODE=live
+USE_SANDBOX=false
+```
 
-### 3.3 Создание директорий для данных
+**Сохранить:** `Ctrl+X`, затем `Y`, затем `Enter`
+
+### 9.3 Создание директорий
 
 ```bash
 # Создать директории для логов и данных
 mkdir -p logs data
 
-# Установить права доступа
+# Установить права
 chmod 755 logs data
+
+# Защитить .env.live
+chmod 600 .env.live
 ```
 
-### 3.4 Сборка и запуск Docker контейнера
+### 9.4 Запуск бота
 
 ```bash
-# Построить образ
+# Построить Docker образ
 docker-compose build
 
 # Запустить контейнер в фоновом режиме
@@ -232,24 +398,40 @@ docker-compose ps
 docker-compose logs -f aurora-bot
 ```
 
-### 3.5 Проверка работы бота
+---
+
+## ЧАСТЬ 10: ПРОВЕРКА РАБОТЫ
+
+### 10.1 Проверка контейнера
+
+```bash
+# Статус контейнера
+docker-compose ps
+
+# Должно показать: aurora-trading-bot | Up
+```
+
+### 10.2 Проверка логов
 
 ```bash
 # Просмотр логов в реальном времени
 docker-compose logs -f aurora-bot
 
-# Проверить, что контейнер работает
-docker ps
-
-# Войти в контейнер (для отладки)
-docker exec -it aurora-trading-bot bash
+# Должны увидеть сообщения о запуске бота
 ```
+
+### 10.3 Проверка Telegram бота
+
+1. Откройте Telegram
+2. Найдите вашего бота
+3. Отправьте `/start`
+4. Бот должен ответить
 
 ---
 
-## 4. Управление ботом
+## ЧАСТЬ 11: УПРАВЛЕНИЕ БОТОМ
 
-### 4.1 Основные команды Docker Compose
+### 11.1 Основные команды
 
 ```bash
 # Остановить бота
@@ -270,77 +452,51 @@ docker-compose up -d --build
 # Просмотр логов
 docker-compose logs -f aurora-bot
 
-# Просмотр последних 100 строк логов
+# Последние 100 строк логов
 docker-compose logs --tail=100 aurora-bot
 ```
 
-### 4.2 Обновление кода
+### 11.2 Обновление кода
 
 ```bash
 # На сервере, в папке проекта
 cd ~/projects/aurora-trading-bot
 
-# Получить последние изменения с GitHub
+# Получить последние изменения
 git pull origin main
 
 # Пересобрать и перезапустить
 docker-compose up -d --build
 ```
 
-### 4.3 Управление через Telegram
+### 11.3 Диагностика
 
-После запуска бота, откройте Telegram и:
-1. Найдите вашего бота
-2. Отправьте `/start`
-3. Используйте меню для управления торговлей
+```bash
+# Статус контейнера
+docker-compose ps
+
+# Логи ошибок
+docker-compose logs aurora-bot | grep -i error
+
+# Использование ресурсов
+docker stats aurora-trading-bot
+
+# Проверка переменных окружения
+docker exec aurora-trading-bot env | grep OKX
+```
 
 ---
 
-## 5. Мониторинг и логи
+## ЧАСТЬ 12: НАСТРОЙКА АВТОЗАПУСКА (ОПЦИОНАЛЬНО)
 
-### 5.1 Просмотр логов
-
-```bash
-# Логи Docker контейнера
-docker-compose logs -f aurora-bot
-
-# Логи приложения (внутри контейнера)
-docker exec -it aurora-trading-bot tail -f /app/logs/x_test.log
-
-# Логи ошибок
-docker exec -it aurora-trading-bot tail -f /app/error.log
-```
-
-### 5.2 Мониторинг ресурсов
+### 12.1 Создание systemd сервиса
 
 ```bash
-# Использование ресурсов контейнера
-docker stats aurora-trading-bot
-
-# Использование диска
-df -h
-
-# Использование памяти
-free -h
-
-# Процессы
-htop
-# или
-top
-```
-
-### 5.3 Автоматический перезапуск при сбое
-
-Docker Compose уже настроен с `restart: unless-stopped`, поэтому контейнер будет автоматически перезапускаться при сбое.
-
-### 5.4 Настройка автозапуска при перезагрузке сервера
-
-```bash
-# Создать systemd сервис (опционально)
+# Создать файл сервиса
 sudo nano /etc/systemd/system/aurora-bot.service
 ```
 
-Добавьте:
+Добавьте следующее:
 
 ```ini
 [Unit]
@@ -361,170 +517,140 @@ Group=developer
 WantedBy=multi-user.target
 ```
 
-Активируйте:
+Сохраните: `Ctrl+X`, `Y`, `Enter`
+
+### 12.2 Активация сервиса
 
 ```bash
+# Перезагрузить systemd
+sudo systemctl daemon-reload
+
+# Включить автозапуск
 sudo systemctl enable aurora-bot.service
+
+# Запустить сервис
 sudo systemctl start aurora-bot.service
+
+# Проверить статус
+sudo systemctl status aurora-bot.service
 ```
 
 ---
 
-## 6. Резервное копирование
+## ✅ ЧЕКЛИСТ ДЕПЛОЯ
 
-### 6.1 Резервное копирование базы данных
-
-```bash
-# Создать резервную копию БД
-docker exec aurora-trading-bot cp /app/aurora_x.db /app/data/backup_$(date +%Y%m%d_%H%M%S).db
-
-# Или скопировать с сервера на локальный компьютер
-scp developer@83.69.248.216:~/projects/aurora-trading-bot/aurora_x.db ./
-```
-
-### 6.2 Резервное копирование конфигурации
-
-```bash
-# Создать архив конфигурации
-tar -czf config_backup_$(date +%Y%m%d).tar.gz config/ .env.live
-
-# Скопировать на локальный компьютер
-scp developer@83.69.248.216:~/projects/aurora-trading-bot/config_backup_*.tar.gz ./
-```
+- [ ] Проект загружен на GitHub
+- [ ] GitHub Actions секреты настроены (опционально)
+- [ ] Подключились к серверу через SSH
+- [ ] Обновили систему
+- [ ] Создали пользователя developer
+- [ ] Настроили SSH-ключи
+- [ ] Установили Docker и Docker Compose
+- [ ] Добавили пользователя в группу docker
+- [ ] Установили Git
+- [ ] Настроили файрвол
+- [ ] Клонировали репозиторий
+- [ ] Создали .env.live файл
+- [ ] Запустили Docker контейнер
+- [ ] Проверили работу бота
+- [ ] Настроили автозапуск (опционально)
 
 ---
 
-## 7. Устранение неполадок
+## 🆘 УСТРАНЕНИЕ ПРОБЛЕМ
 
-### 7.1 Бот не запускается
+### Бот не запускается
 
 ```bash
 # Проверить логи
 docker-compose logs aurora-bot
 
-# Проверить статус контейнера
-docker-compose ps
-
-# Проверить .env.live файл
+# Проверить .env.live
 cat .env.live
 
-# Пересобрать контейнер
+# Пересобрать
 docker-compose down
 docker-compose up -d --build
 ```
 
-### 7.2 Проблемы с подключением к OKX API
+### Проблемы с правами доступа
 
 ```bash
-# Проверить логи ошибок
-docker-compose logs aurora-bot | grep -i error
-
-# Проверить переменные окружения в контейнере
-docker exec aurora-trading-bot env | grep OKX
-```
-
-### 7.3 Проблемы с Telegram ботом
-
-```bash
-# Проверить токен бота
-docker exec aurora-trading-bot env | grep TELEGRAM
-
-# Проверить логи Telegram
-docker-compose logs aurora-bot | grep -i telegram
-```
-
----
-
-## 8. Безопасность
-
-### 8.1 Защита .env.live файла
-
-```bash
-# Установить права доступа только для владельца
+# Установить права на .env.live
 chmod 600 .env.live
 
-# Проверить права
-ls -la .env.live
+# Установить права на директории
+chmod 755 logs data
 ```
 
-### 8.2 Регулярное обновление системы
+### Проблемы с Docker
 
 ```bash
-# Обновить систему
-sudo apt update && sudo apt upgrade -y
+# Проверить статус Docker
+sudo systemctl status docker
 
-# Перезагрузить сервер (если нужно)
-sudo reboot
+# Перезапустить Docker
+sudo systemctl restart docker
+
+# Проверить, что пользователь в группе docker
+groups developer
+```
+
+### Проблемы с подключением к OKX
+
+```bash
+# Проверить переменные окружения
+docker exec aurora-trading-bot env | grep OKX
+
+# Проверить логи подключения
+docker-compose logs aurora-bot | grep -i okx
 ```
 
 ---
 
-## 9. Полезные команды
+## 📋 ПОЛЕЗНЫЕ КОМАНДЫ ДЛЯ БЫСТРОГО КОПИРОВАНИЯ
 
-### 9.1 Быстрое подключение к серверу
+### На локальном компьютере
 
-На вашем локальном компьютере создайте файл `~/.ssh/config`:
+```powershell
+# Загрузка на GitHub
+cd D:\Dev\analitic_BOT
+git add .
+git commit -m "Update"
+git push origin main
 
-```
-Host aurora-server
-    HostName 83.69.248.216
-    User developer
-    IdentityFile ~/.ssh/id_ed25519
-    Port 22
-```
-
-Теперь подключайтесь просто:
-```bash
-ssh aurora-server
+# Генерация SSH-ключа
+ssh-keygen -t ed25519 -C "your_email@example.com"
+ssh-copy-id -i $env:USERPROFILE\.ssh\id_ed25519.pub developer@83.69.248.216
 ```
 
-### 9.2 Скрипт для быстрого деплоя
-
-Создайте файл `deploy.sh` на сервере:
+### На сервере
 
 ```bash
-#!/bin/bash
+# Подключение
+ssh developer@83.69.248.216
+
+# Обновление проекта
 cd ~/projects/aurora-trading-bot
 git pull origin main
 docker-compose up -d --build
-docker-compose logs --tail=50 aurora-bot
-```
 
-Сделайте исполняемым:
-```bash
-chmod +x deploy.sh
-```
+# Просмотр логов
+docker-compose logs -f aurora-bot
 
-Использование:
-```bash
-./deploy.sh
+# Остановка/запуск
+docker-compose stop
+docker-compose start
+docker-compose restart
 ```
 
 ---
 
-## ✅ Чеклист деплоя
+## 📞 ДОПОЛНИТЕЛЬНАЯ ИНФОРМАЦИЯ
 
-- [ ] Проект загружен на GitHub
-- [ ] Сервер настроен (Docker, Git, пользователь)
-- [ ] SSH-ключи настроены
-- [ ] Репозиторий склонирован на сервер
-- [ ] .env.live файл создан и заполнен
-- [ ] Docker контейнер собран и запущен
-- [ ] Бот работает (проверены логи)
-- [ ] Telegram бот отвечает
-- [ ] Настроен автозапуск (опционально)
-- [ ] Настроено резервное копирование
+- **Основной README:** [README.md](README.md)
+- **Техническая документация:** [BOT_PASSPORT.md](BOT_PASSPORT.md)
 
 ---
 
-## 📞 Поддержка
-
-Если возникли проблемы:
-1. Проверьте логи: `docker-compose logs -f aurora-bot`
-2. Проверьте статус контейнера: `docker-compose ps`
-3. Проверьте переменные окружения: `docker exec aurora-trading-bot env`
-
----
-
-**Удачи с торговлей! 🚀📈**
-
+**Готово! Ваш бот должен работать на сервере! 🚀**

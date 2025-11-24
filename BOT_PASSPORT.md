@@ -6,7 +6,7 @@
 *   **Версия:** 3.1.0 (Final Release)
 *   **Тип:** Автономный торговый бот для криптовалютных фьючерсов (OKX)
 *   **Основная стратегия:** TFAS (Total Fusion Analysis System)
-*   **Язык программирования:** Python 3.11+
+*   **Язык программирования:** Python 3.12+
 *   **Режимы работы:** Paper Trading (Демо), Live Trading (Боевой)
 *   **Интерфейс:** Telegram Bot (@SuperBtcSignal_Bot)
 
@@ -50,7 +50,7 @@
 
 ## 💻 Технический Стек
 
-*   **Core:** Python 3.11, `asyncio` (Event Loop).
+*   **Core:** Python 3.12, `asyncio` (Event Loop).
 *   **Exchange:** `ccxt` (OKX V5 API).
 *   **Data:** `pandas`, `numpy` (Vectorized analysis).
 *   **DB:** `aiosqlite` (Async SQLite).
