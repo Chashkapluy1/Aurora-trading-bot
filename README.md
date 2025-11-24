@@ -1,5 +1,8 @@
 # 🚀 Aurora Trading Bot
 
+![YaCut CI/CD](https://github.com/Chashkapluy1/async-yacut/actions/workflows/main.yml/badge.svg)
+
+
 <div align="center">
 
 ![Python](https://img.shields.io/badge/Python-3.12+-blue.svg)
