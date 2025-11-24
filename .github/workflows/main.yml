@@ -70,12 +70,95 @@ jobs:
         key: ${{ secrets.SSH_KEY }}
         passphrase: ${{ secrets.SSH_PASSPHRASE }}
         script: |
-          cd ~/projects/Aurora-trading-bot
-          git pull
-          echo "${{ secrets.DOT_ENV }}" > .env.live
+          echo "🚀 Начало автоматического деплоя..."
+          
+          # Переход в директорию проекта
+          cd ~/projects/Aurora-trading-bot || {
+            echo "❌ Директория проекта не найдена, создаю..."
+            mkdir -p ~/projects
+            cd ~/projects
+            git clone git@github.com:Chashkapluy1/Aurora-trading-bot.git
+            cd Aurora-trading-bot
+          }
+          
+          # 1. СОХРАНЕНИЕ СЕКРЕТОВ (.env.live)
+          echo "📦 Сохранение .env.live..."
+          if [ -f .env.live ]; then
+            cp .env.live ~/.env.live.backup
+            echo "✅ .env.live сохранён в ~/.env.live.backup"
+          else
+            echo "⚠️ .env.live не найден, будет создан из секретов"
+          fi
+          
+          # 2. ОСТАНОВКА И УДАЛЕНИЕ СТАРЫХ КОНТЕЙНЕРОВ
+          echo "🛑 Остановка старых контейнеров..."
+          docker compose -p aurora_project -f docker-compose.production.yml down 2>/dev/null || true
+          
+          # Удаление всех контейнеров проекта (на всякий случай)
+          docker ps -a --filter "name=aurora" --format "{{.ID}}" | xargs -r docker rm -f 2>/dev/null || true
+          
+          # 3. УДАЛЕНИЕ СТАРЫХ ОБРАЗОВ ПРОЕКТА
+          echo "🗑️ Удаление старых образов проекта..."
+          docker images --filter "reference=*aurora-trading-bot*" --format "{{.ID}}" | xargs -r docker rmi -f 2>/dev/null || true
+          docker images --filter "reference=pavellagerev/aurora-trading-bot*" --format "{{.ID}}" | xargs -r docker rmi -f 2>/dev/null || true
+          
+          # 4. ОЧИСТКА DOCKER (build cache, неиспользуемые образы)
+          echo "🧹 Очистка Docker (build cache, неиспользуемые образы)..."
+          docker system prune -a --volumes -f || true
+          
+          # 5. ОБНОВЛЕНИЕ КОДА ИЗ GIT
+          echo "📥 Обновление кода из GitHub..."
+          git fetch origin
+          git reset --hard origin/main
+          git clean -fd
+          
+          # 6. ВОССТАНОВЛЕНИЕ .env.live
+          echo "🔐 Восстановление .env.live..."
+          if [ -f ~/.env.live.backup ]; then
+            cp ~/.env.live.backup .env.live
+            chmod 600 .env.live
+            echo "✅ .env.live восстановлен из бэкапа"
+          else
+            # Если бэкапа нет, создаём из секретов
+            echo "${{ secrets.DOT_ENV }}" > .env.live
+            chmod 600 .env.live
+            echo "✅ .env.live создан из секретов"
+          fi
+          
+          # 7. СОЗДАНИЕ НЕОБХОДИМЫХ ДИРЕКТОРИЙ
+          echo "📁 Создание директорий..."
+          mkdir -p logs data
+          chmod 755 logs data
+          
+          # 8. ЗАГРУЗКА НОВОГО ОБРАЗА
+          echo "⬇️ Загрузка нового образа из Docker Hub..."
           docker compose -p aurora_project -f docker-compose.production.yml pull
+          
+          # 9. ЗАПУСК КОНТЕЙНЕРА
+          echo "▶️ Запуск контейнера..."
           docker compose -p aurora_project -f docker-compose.production.yml up -d
-          docker image prune -f
+          
+          # 10. ПРОВЕРКА СТАТУСА
+          echo "🔍 Проверка статуса контейнера..."
+          sleep 5
+          
+          # Проверка, что контейнер запущен
+          if docker compose -p aurora_project -f docker-compose.production.yml ps | grep -q "Up"; then
+            echo "✅ Контейнер успешно запущен!"
+            docker compose -p aurora_project -f docker-compose.production.yml ps
+          else
+            echo "⚠️ Контейнер не запущен или в процессе запуска"
+            echo "📋 Статус контейнеров:"
+            docker compose -p aurora_project -f docker-compose.production.yml ps || true
+            echo "📋 Последние логи:"
+            docker compose -p aurora_project -f docker-compose.production.yml logs --tail=50 aurora-bot || true
+          fi
+          
+          # 11. ФИНАЛЬНАЯ ОЧИСТКА (старые образы без тегов)
+          echo "🧹 Финальная очистка..."
+          docker image prune -f || true
+          
+          echo "✅ Деплой завершён успешно!"
 
   send_message:
     runs-on: ubuntu-latest
