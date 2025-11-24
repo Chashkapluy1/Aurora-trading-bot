@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   aurora-bot:
     # Замените YOUR_DOCKER_USERNAME на ваш Docker Hub username
