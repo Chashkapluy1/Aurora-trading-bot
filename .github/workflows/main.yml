@@ -316,13 +316,19 @@ jobs:
           chmod 755 logs data
           
           # Создаём файл базы данных, если его нет (для правильного монтирования volume)
+          # Важно: файл должен существовать ДО запуска контейнера
           if [ ! -f "aurora_x.db" ]; then
             touch aurora_x.db
-            chmod 666 aurora_x.db
             echo "✅ Файл базы данных создан"
-          else
-            chmod 666 aurora_x.db
-            echo "✅ Файл базы данных существует, права обновлены"
+          fi
+          
+          # Устанавливаем правильные права доступа
+          # После остановки контейнера исправляем права на файлы, созданные контейнером
+          if [ -f "aurora_x.db" ]; then
+            # Пробуем исправить права (может потребоваться sudo)
+            sudo chown $USER:$USER aurora_x.db 2>/dev/null || true
+            sudo chmod 666 aurora_x.db 2>/dev/null || true
+            echo "✅ Права доступа к базе данных проверены"
           fi
           
           echo "✅ Директории и база данных готовы"
@@ -374,6 +380,14 @@ jobs:
           echo "▶️  ШАГ 11: Запуск контейнера в автономном режиме..."
           docker compose -f docker-compose.production.yml up -d
           echo "✅ Контейнер запущен"
+          
+          # Исправляем права доступа к файлам, созданным контейнером
+          sleep 3
+          if [ -f "aurora_x.db" ]; then
+            sudo chown $USER:$USER aurora_x.db 2>/dev/null || true
+            sudo chmod 666 aurora_x.db 2>/dev/null || true
+            echo "✅ Права доступа к базе данных исправлены после запуска контейнера"
+          fi
           
           # ==========================================
           # 12. ПРОВЕРКА СТАТУСА

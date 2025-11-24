@@ -20,7 +20,6 @@ services:
     volumes:
       - ./data:/app/data
       - ./logs:/app/logs
-      - ./db:/app/db
       - ./aurora_x.db:/app/aurora_x.db
     
     # Логирование
