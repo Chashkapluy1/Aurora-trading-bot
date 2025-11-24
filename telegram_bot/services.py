@@ -21,7 +21,7 @@ logger, error_logger = setup_logger()
 
 # Инициализируем подключение к БД
 try:
-    db = DBManager()
+    db = DBManager("aurora_x.db")
 except Exception as e:
     error_logger.error(f"[Telegram Services] Ошибка инициализации БД: {e}")
     db = None

@@ -13,7 +13,7 @@ import json
 
 router = Router()
 logger, _ = setup_logger()
-db = DBManager()
+db = DBManager("aurora_x.db")
 
 async def safe_answer(callback: CallbackQuery, text: str = None):
     """

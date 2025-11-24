@@ -85,6 +85,12 @@ class DBManager:
 
         except Exception as e:
             logger.critical(f"DB Init Error: {e}")
+            # Попытка создать директорию, если проблема с путём
+            from pathlib import Path
+            db_file = Path(self.db_path)
+            if db_file.parent != Path('.'):
+                db_file.parent.mkdir(parents=True, exist_ok=True)
+                logger.info(f"Created directory for DB: {db_file.parent}")
             raise DBManagerError(f"DB Init failed: {e}")
 
     async def _ensure_init(self) -> None:
