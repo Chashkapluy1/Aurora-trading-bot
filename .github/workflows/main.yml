@@ -173,17 +173,22 @@ jobs:
             echo "📁 Создание директории проекта..."
             mkdir -p "$(dirname "$PROJECT_DIR")"
             cd "$(dirname "$PROJECT_DIR")"
-            # Используем GitHub token для клонирования (если репозиторий приватный)
-            # Или публичный доступ, если репозиторий публичный
-            GITHUB_TOKEN="${{ secrets.GITHUB_TOKEN }}"
-            if [ -n "$GITHUB_TOKEN" ]; then
-              git clone https://${GITHUB_TOKEN}@github.com/${{ github.repository }}.git "$(basename "$PROJECT_DIR")"
+            # Пробуем SSH (если настроен на сервере) - самый надежный способ
+            if git clone git@github.com:${{ github.repository }}.git "$(basename "$PROJECT_DIR")" 2>/dev/null; then
+              echo "✅ Репозиторий клонирован через SSH"
             else
-              # Пробуем SSH (если настроен на сервере)
-              if git clone git@github.com:${{ github.repository }}.git "$(basename "$PROJECT_DIR")" 2>/dev/null; then
-                echo "✅ Репозиторий клонирован через SSH"
+              echo "⚠️  SSH клонирование не удалось, пробуем HTTPS с токеном..."
+              # Используем GitHub token для клонирования через HTTPS
+              GITHUB_TOKEN="${{ secrets.GITHUB_TOKEN }}"
+              if [ -n "$GITHUB_TOKEN" ]; then
+                # Используем токен в URL без интерактивного запроса
+                git -c credential.helper= clone https://${GITHUB_TOKEN}@github.com/${{ github.repository }}.git "$(basename "$PROJECT_DIR")" 2>&1 || {
+                  echo "⚠️  Клонирование с токеном не удалось, пробуем публичный доступ..."
+                  git clone https://github.com/${{ github.repository }}.git "$(basename "$PROJECT_DIR")"
+                }
               else
                 # Публичный доступ (если репозиторий публичный)
+                echo "⚠️  GITHUB_TOKEN не найден, пробуем публичный доступ..."
                 git clone https://github.com/${{ github.repository }}.git "$(basename "$PROJECT_DIR")"
               fi
             fi
@@ -191,15 +196,31 @@ jobs:
           else
             cd "$PROJECT_DIR"
             echo "🔄 Обновление существующего репозитория..."
-            # Обновляем через существующий remote
-            git fetch origin || {
-              echo "⚠️  git fetch не удался, пробуем обновить remote..."
-              GITHUB_TOKEN="${{ secrets.GITHUB_TOKEN }}"
-              if [ -n "$GITHUB_TOKEN" ]; then
-                git remote set-url origin https://${GITHUB_TOKEN}@github.com/${{ github.repository }}.git
-              fi
+            # Проверяем, какой remote используется
+            CURRENT_REMOTE=$(git remote get-url origin 2>/dev/null || echo "")
+            if echo "$CURRENT_REMOTE" | grep -q "git@"; then
+              # SSH remote - просто обновляем
               git fetch origin
-            }
+            else
+              # HTTPS remote - пробуем обновить
+              git fetch origin 2>/dev/null || {
+                echo "⚠️  git fetch не удался, пробуем обновить через SSH..."
+                # Пробуем переключиться на SSH
+                if git remote set-url origin git@github.com:${{ github.repository }}.git 2>/dev/null; then
+                  git fetch origin
+                else
+                  echo "⚠️  SSH не настроен, используем HTTPS с токеном..."
+                  GITHUB_TOKEN="${{ secrets.GITHUB_TOKEN }}"
+                  if [ -n "$GITHUB_TOKEN" ]; then
+                    git remote set-url origin https://${GITHUB_TOKEN}@github.com/${{ github.repository }}.git
+                    git -c credential.helper= fetch origin
+                  else
+                    echo "❌ Не удалось обновить репозиторий: нет доступа"
+                    exit 1
+                  fi
+                fi
+              }
+            fi
             git reset --hard origin/main
             git clean -fd
           fi
