@@ -34,6 +34,9 @@ build/
 dist/
 catboost_info/
 
+# Data directory
+data/
+
 # Backups (опционально - можно раскомментировать для игнорирования)
 # backups/
 
@@ -49,11 +52,15 @@ Thumbs.db
 STOP_WORKER
 
 # Docker
-.dockerignore
 docker-compose.override.yml
 
-# Environment files (keep example)
-.env
-.env.local
-.env.paper
-.env.live
+# Deployment scripts and temporary documentation
+deploy.sh
+DEPLOY.md
+CHECK_CI_CD.md
+PROJECT_EVALUATION.md
+
+# Keep important documentation
+# README.md - keep
+# BOT_PASSPORT.md - keep
+# .github/README.md - keep

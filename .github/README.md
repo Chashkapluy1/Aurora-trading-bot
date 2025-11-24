@@ -20,11 +20,39 @@
 
 #### TELEGRAM_TOKEN
 - **Name:** `TELEGRAM_TOKEN`
-- **Value:** Токен вашего Telegram бота (от @BotFather)
+- **Value:** `8333099593:AAFCIuI5yTg6fji92xPPfwz7pszv45LNNdc`
 
 #### TELEGRAM_TO
 - **Name:** `TELEGRAM_TO`
-- **Value:** Ваш Telegram Chat ID (можно получить у @userinfobot)
+- **Value:** `695978460`
+
+#### DOCKER_USERNAME
+- **Name:** `DOCKER_USERNAME`
+- **Value:** `pavellagerev`
+
+#### DOCKER_PASSWORD
+- **Name:** `DOCKER_PASSWORD`
+- **Value:** `89064552542Zx` (или Access Token для большей безопасности)
+
+#### HOST
+- **Name:** `HOST`
+- **Value:** `83.69.248.216`
+
+#### USER
+- **Name:** `USER`
+- **Value:** `developer`
+
+#### SSH_KEY
+- **Name:** `SSH_KEY`
+- **Value:** Приватный SSH ключ для подключения к серверу (содержимое файла `~/.ssh/id_ed25519`)
+
+#### SSH_PASSPHRASE
+- **Name:** `SSH_PASSPHRASE`
+- **Value:** Парольная фраза для SSH ключа (если используется, иначе оставьте пустым)
+
+#### DOT_ENV
+- **Name:** `DOT_ENV`
+- **Value:** Содержимое файла `.env.live` (все переменные окружения в одну строку или многострочный формат)
 
 ### 2. Как получить Telegram Chat ID
 
@@ -37,19 +65,20 @@
 
 ## 🚀 Что делает CI/CD Pipeline
 
-### При каждом push в main/develop:
+### При каждом push в main:
 
-1. ✅ Проверяет код линтером `flake8`
-2. ✅ Проверяет форматирование с `black`
-3. ✅ Проверяет импорты с `isort`
-4. ✅ Запускает тесты с `pytest`
-5. ✅ Проверяет типы с `mypy` (опционально)
-6. 📱 Отправляет уведомление в Telegram при успешной проверке
+1. ✅ Запускает тесты (`pytest`)
+2. 🐳 Собирает Docker образ
+3. 📦 Публикует образ в Docker Hub
+4. 🚀 Деплоит на сервер
+5. 📱 Отправляет уведомление в Telegram при успешном деплое
 
-### При создании тега (v*):
+### Workflow состоит из 4 jobs:
 
-1. 🐳 Автоматически собирает Docker образ
-2. 📦 Публикует образ в GitHub Container Registry (ghcr.io)
+1. **tests** - запускает тесты Python
+2. **build_and_push_to_docker_hub** - собирает и публикует Docker образ
+3. **deploy** - деплоит на сервер через SSH
+4. **send_message** - отправляет уведомление в Telegram
 
 ---
 
@@ -86,17 +115,18 @@
 
 ---
 
-## 🐳 Docker Build
+## 🐳 Docker Build и Deploy
 
-Workflow автоматически собирает Docker образ при:
-- Push в ветку `main`
-- Создании тега (например: `v1.0.0`)
+Workflow автоматически:
+- Собирает Docker образ при push в ветку `main`
+- Публикует образ в Docker Hub: `pavellagerev/aurora-trading-bot:latest`
+- Деплоит на сервер используя `docker-compose.production.yml`
 
-Образ будет доступен в GitHub Container Registry:
-```
-ghcr.io/username/aurora-trading-bot:main
-ghcr.io/username/aurora-trading-bot:v1.0.0
-```
+### На сервере должен быть:
+- Установлен Docker и Docker Compose
+- Настроен SSH доступ
+- Клонирован репозиторий в `~/projects/Aurora-trading-bot`
+- Создан файл `.env.live` (или он будет создан автоматически из секрета `DOT_ENV`)
 
 ---
 
