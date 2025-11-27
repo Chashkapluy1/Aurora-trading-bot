@@ -1,78 +1,74 @@
-# Git
-.git
-.gitignore
-.github
+# ============================
+#  PYTHON / SYSTEM FILES
+# ============================
 
-# Documentation
-*.md
-DEPLOY*.md
-QUICK_START.md
-COMMANDS.md
-
-# Python
-__pycache__
-*.py[cod]
-*$py.class
+__pycache__/
 *.pyc
-.pytest_cache
-.mypy_cache
+*.pyo
+*.pyd
 
-# Virtual environments
+# ============================
+#  VENV / ENVIRONMENTS
+# ============================
+
 venv/
-.venv/
-env/
-
-# Environment files
 .env
-.env.*
-!env.example
+.env.live
+.env.paper
+.env.test
 
-# IDE
+# ============================
+#  LOGS / DATABASES / CACHES
+# ============================
+
+logs/
+*.log
+
+*.sqlite
+*.db
+*.bak
+
+# ============================
+#  IDE FILES
+# ============================
+
 .vscode/
 .idea/
-*.swp
-*.swo
+*.iml
 
-# Logs
-*.log
-logs/
-error.log
+# ============================
+#  TESTS / UNUSED FILES
+# ============================
 
-# Databases
-*.db
-*.sqlite
-*.sqlite3
-
-# Models
-*.joblib
-catboost_info/
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Docker
-docker-compose.yml
-docker-compose.override.yml
-Dockerfile
-.dockerignore
-
-# Temporary files
-*.tmp
-*.bak
-STOP_WORKER
-
-# Data directories (will be mounted as volumes)
-data/
-backups/
-
-# Test files
 tests/
-test_*.py
-*_test.py
+tmp/
+cache/
+backup/
+old/
+archive/
 
-# Scripts (not needed in container)
-deploy.sh
-check_connection.py
-update_imports.py
+# ============================
+# NODE/FRONTEND TRASH (если появится)
+# ============================
 
+node_modules/
+dist/
+build/
+
+# ============================
+#  ALLOW ONLY PROJECT CODE
+# ============================
+
+!config/
+!core/
+!logic/
+!risk/
+!utils/
+!telegram_bot/
+!scripts/
+!start_live.py
+!start_aurora.py
+!start_paper.py
+!requirements.txt
+!Dockerfile
+!docker-compose.production.yml

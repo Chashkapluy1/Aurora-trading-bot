@@ -1,39 +1,36 @@
+version: "3.9"
+
 services:
-  aurora-bot:
-    # Замените YOUR_DOCKER_USERNAME на ваш Docker Hub username
-    # Или используйте переменную окружения: docker compose --env-file .env.docker up -d
-    image: pavellagerev/aurora-trading-bot:latest
-    container_name: aurora-trading-bot
-    restart: always
-    
-    # Переменные окружения из .env файла
+  aurora_bot:
+    container_name: aurora_bot
+    image: pavellagerev/aurora:latest
+    restart: unless-stopped
+
+    # Загружаем ПРОД окружение
     env_file:
       - .env.live
-    
-    # Переменные окружения для Docker
-    environment:
-      - MODE=live
-      - ENV_FILE=.env.live
-      - PYTHONUNBUFFERED=1
-    
-    # Volumes для сохранения данных и логов
+
+    # Монтируем данные, чтобы не терять логи/базу
     volumes:
-      - ./data:/app/data
       - ./logs:/app/logs
-      - ./db:/app/db
-    
-    # Логирование
+      - ./data:/app/data
+      - ./aurora_x.db:/app/aurora_x.db
+
+    # Настоящий healthcheck (не заглушка!)
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f start_live.py || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 25s
+
+    # Нормальные логи
     logging:
-      driver: "json-file"
+      driver: json-file
       options:
         max-size: "10m"
-        max-file: "3"
-    
-    # Healthcheck
-    healthcheck:
-      test: ["CMD", "python3", "-c", "import sys; sys.exit(0)"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 40s
+        max-file: "5"
 
+    # Порты (если решим сделать локальный web-monitor)
+    # ports:
+    #   - "8080:8080"

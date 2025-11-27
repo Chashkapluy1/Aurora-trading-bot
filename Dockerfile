@@ -1,46 +1,50 @@
-# Multi-stage Dockerfile для Aurora Trading Bot
-# Этап 1: Сборка зависимостей
-FROM python:3.12-slim as builder
+# ============================
+#   STAGE 1 — BUILDER
+# ============================
 
-# Установка build-зависимостей (минимальный набор)
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    gcc \
-    g++ \
-    && rm -rf /var/lib/apt/lists/* \
-    && apt-get clean
+FROM python:3.12-slim AS builder
 
 WORKDIR /app
 
-# Копирование и установка зависимостей
-COPY requirements.prod.txt .
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir --user -r requirements.prod.txt && \
-    pip cache purge
+# Чтобы Python не создавал .pyc и буферизацию
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
 
-# Этап 2: Финальный образ
+# Установка системных зависимостей
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential gcc curl && \
+    rm -rf /var/lib/apt/lists/*
+
+# Копируем только requirements
+COPY requirements.txt .
+
+# Обновляем pip
+RUN pip install --upgrade pip setuptools wheel
+
+# Ставим зависимости в /install (изолированная директория)
+RUN pip install --prefix=/install -r requirements.txt
+
+
+# ============================
+#   STAGE 2 — FINAL IMAGE
+# ============================
+
 FROM python:3.12-slim
 
-# Копирование установленных пакетов из builder
-COPY --from=builder /root/.local /root/.local
-
-# Убедимся, что скрипты используют локальные пакеты
-ENV PATH=/root/.local/bin:$PATH
-
 WORKDIR /app
 
-# Копирование только необходимого кода (исключаем ненужные файлы)
-COPY . .
-# Удаление ненужных файлов для уменьшения размера
-RUN rm -rf venv __pycache__ .git .github/docs *.md DEPLOY*.md README*.md || true
-
-# Создание директорий для логов и данных
-RUN mkdir -p logs data
-
-# Установка переменных окружения
+ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
-ENV MODE=live
+
+# Копируем зависимости из builder
+COPY --from=builder /install /usr/local
+
+# Копируем ВСЁ приложение
+COPY . .
+
+# Переменная окружения для AURORA
 ENV ENV_FILE=.env.live
+ENV MODE=live
 
-# Точка входа
+# Команда запуска — твой боевой движок
 CMD ["python3", "start_live.py"]
-
