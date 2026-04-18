@@ -1,0 +1,64 @@
+# --- AURORA X-STRATEGY CONFIGURATION (100% PRODUCTION for $10) ---
+
+# Таймфреймы для анализа
+TIMEFRAMES:
+  MAIN: "1m"
+  TREND: "5m"
+  CONTEXT: "15m"
+
+# Настройки весов TFAS
+WEIGHTS:
+  IMPULSE: 0.32
+  BREAKOUT: 0.28
+  REVERSAL: 0.18
+  TREND: 0.22
+
+# Пороги входа (Gatekeeper)
+SCORING:
+  MIN_FINAL_SCORE: 0.50     # Максимально агрессивно
+  THRESHOLDS:
+    IMPULSE: 0.55           # Снижено с 0.70
+    BREAKOUT: 0.55          # Снижено с 0.70
+    REVERSAL: 0.50          # Снижено с 0.60
+    TREND: 0.40             # Снижено с 0.50
+
+# Режим работы
+MODES:
+  AG_MODE: true  # Aggressive Mode (разгон)
+  LIVE_TRADING: true
+  USE_SANDBOX: false # Paper Trading: False
+
+# Риск-менеджмент (для депозита $4.82)
+RISK:
+  MAX_LEVERAGE: 20
+  MIN_LEVERAGE: 10
+  RISK_PER_TRADE_PCT: 0.15  # 15% риск на сделку
+  MAX_POSITION_PCT: 1.0     # 100% от депозита на позицию (минимальный лот)
+  MAX_DAILY_LOSS_PCT: 0.25  # 25% стоп-торги на день
+  ATR_MULTIPLIER: 2.0       # Больше ATR для защиты от шума
+
+# Исполнение и SL/TP
+EXECUTION:
+  SL_TP:
+    STOP_LOSS_PCT: 0.015    # 1.5% SL (Wide for leverage)
+    TAKE_PROFIT_PCT: 0.045  # 4.5% (RR 1:3)
+    MAX_SL_PCT: 0.025       # 2.5% Max SL
+  TRAILING:
+    ENABLED: true
+    ACTIVATION_THRESHOLD: 0.012 # 1.2%
+    OFFSET: 0.005               # 0.5%
+
+# Параметры движка и фильтров
+ENGINE_SETTINGS:
+  REVERSAL:
+    LIQUIDATION_THRESHOLD: 50000 # Уменьшено для альтов
+
+FILTERS:
+  MIN_VOLUME_USDT: 1000      # Минимальный порог для мелких альтов
+  MAX_SPREAD_PCT: 0.005      # Допускаем больше спреда
+  MIN_ATR_PCT: 0.0001
+  DEEPSEEK_TRIGGER_MOVE: 0.001
+  REQUIRE_TREND: false       # Отключаем обязательные условия
+  REQUIRE_IMPULSE: false
+  REQUIRE_BREAKOUT: false
+  REJECT_CHOPPY: false       # Торгуем даже во флэте
