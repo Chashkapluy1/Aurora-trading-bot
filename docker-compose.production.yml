@@ -1,0 +1,38 @@
+services:
+  aurora-bot:
+    # Или используйте переменную окружения: docker compose --env-file .env.docker up -d
+    image: pavellagerev/aurora-trading-bot:latest
+    container_name: aurora-trading-bot
+    restart: always
+    
+    # Переменные окружения из .env файла
+    env_file:
+      - .env.live
+    
+    # Переменные окружения для Docker
+    environment:
+      - MODE=live
+      - ENV_FILE=.env.live
+      - PYTHONUNBUFFERED=1
+    
+    # Volumes для сохранения данных и логов
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./db:/app/db
+    
+    # Логирование
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    
+    # Healthcheck
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import sys; sys.exit(0)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+

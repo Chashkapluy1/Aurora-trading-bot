@@ -1,0 +1,66 @@
+[tool.black]
+line-length = 100
+target-version = ['py312']
+include = '\.pyi?$'
+extend-exclude = '''
+/(
+  # directories
+  \.eggs
+  | \.git
+  | \.hg
+  | \.mypy_cache
+  | \.tox
+  | \.venv
+  | venv
+  | _build
+  | buck-out
+  | build
+  | dist
+  | catboost_info
+)/
+'''
+
+[tool.isort]
+profile = "black"
+line_length = 100
+skip = ["venv", ".venv", "catboost_info"]
+known_first_party = ["artificial_intelligence", "data", "logic", "settings", "strategies", "tools"]
+
+[tool.mypy]
+python_version = "3.12"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+check_untyped_defs = true
+no_implicit_optional = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_no_return = true
+ignore_missing_imports = true
+exclude = [
+    "venv/",
+    ".venv/",
+    "catboost_info/",
+    "build/",
+    "dist/",
+]
+
+[[tool.mypy.overrides]]
+module = [
+    "ccxt.*",
+    "telegram.*",
+    "pandas.*",
+    "numpy.*",
+    "matplotlib.*",
+    "catboost.*",
+    "redis.*",
+    "httpx.*",
+]
+ignore_missing_imports = true
+
+[tool.pylint.messages_control]
+max-line-length = 100
+
+[tool.pylint.format]
+max-line-length = 100
