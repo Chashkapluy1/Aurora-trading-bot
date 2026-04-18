@@ -1,0 +1,78 @@
+# Git
+.git
+.gitignore
+.github
+
+# Documentation
+*.md
+DEPLOY*.md
+QUICK_START.md
+COMMANDS.md
+
+# Python
+__pycache__
+*.py[cod]
+*$py.class
+*.pyc
+.pytest_cache
+.mypy_cache
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Environment files
+.env
+.env.*
+!env.example
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
+logs/
+error.log
+
+# Databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Models
+*.joblib
+catboost_info/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+docker-compose.yml
+docker-compose.override.yml
+Dockerfile
+.dockerignore
+
+# Temporary files
+*.tmp
+*.bak
+STOP_WORKER
+
+# Data directories (will be mounted as volumes)
+data/
+backups/
+
+# Test files
+tests/
+test_*.py
+*_test.py
+
+# Scripts (not needed in container)
+deploy.sh
+check_connection.py
+update_imports.py
+
